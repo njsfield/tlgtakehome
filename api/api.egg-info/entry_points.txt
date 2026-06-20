@@ -1,0 +1,2 @@
+[console_scripts]
+load-csv = db.seed:seed_from_cli

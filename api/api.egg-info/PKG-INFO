@@ -1,0 +1,40 @@
+Metadata-Version: 2.4
+Name: api
+Version: 0.1.0
+Summary: Add your description here
+Requires-Python: >=3.13
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi>=0.138.0
+Requires-Dist: pydantic>=2.13.4
+Requires-Dist: sqlmodel>=0.0.38
+Requires-Dist: uvicorn[standard]>=0.49.0
+
+# API
+
+## Setup
+
+```bash
+cd api
+uv sync
+```
+
+## Seeding the database
+
+Run both commands from the `api/` directory:
+
+```bash
+uv run load-csv db/seed/members.csv Member
+uv run load-csv db/seed/inventory.csv InventoryItem
+```
+
+By default data is written to `database.db` in the current directory. To use a different database:
+
+```bash
+uv run db/seed/members.csv Member --db-url sqlite:///path/to/other.db
+```
+
+## Running the server
+
+```bash
+uvicorn main:app --reload
+```

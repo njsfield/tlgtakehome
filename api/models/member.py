@@ -31,10 +31,12 @@ class Member(BaseSQLModel, table=True):
 
     @classmethod
     def from_csv_row(cls, row: dict) -> "Member":
-        return cls(
-            id=UUID(row["id"]) if row.get("id") else uuid4(),
-            first_name=row["name"],
-            last_name=row["surname"],
-            booking_count=int(row["booking_count"]),
-            joined_at=datetime.fromisoformat(row["date_joined"]),
+        return cls.model_validate(
+            {
+                "id": UUID(row["id"]) if row.get("id") else uuid4(),
+                "first_name": row["name"],
+                "last_name": row["surname"],
+                "booking_count": int(row["booking_count"]),
+                "joined_at": datetime.fromisoformat(row["date_joined"]),
+            }
         )

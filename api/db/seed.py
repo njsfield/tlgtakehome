@@ -4,7 +4,8 @@ from models.base import BaseSQLModel
 from models.member import Member
 from models.booking import Booking
 from models.inventory_item import InventoryItem
-from sqlmodel import Session, SQLModel, create_engine
+from db.db import get_session, init_db
+from sqlmodel import Session
 
 
 def load_from_csv(
@@ -37,13 +38,6 @@ def load_csv_by_model_name(
     return load_from_csv(file_path, model, session)
 
 
-def create_db():
-    sqlite_file_name = "database.db"
-    sqlite_url = f"sqlite:///{sqlite_file_name}"
-    engine = create_engine(sqlite_url, echo=True)
-    SQLModel.metadata.create_all(engine)
-
-
 def seed_from_cli():
     parser = argparse.ArgumentParser(description="Load a CSV file into the database.")
     parser.add_argument("file_path", help="Path to the CSV file")
@@ -52,16 +46,11 @@ def seed_from_cli():
         choices=list(MODEL_MAP.keys()),
         help="Model to load data into",
     )
-    parser.add_argument(
-        "--db-url",
-        default="sqlite:///database.db",
-        help="SQLAlchemy database URL (default: sqlite:///database.db)",
-    )
     args = parser.parse_args()
 
-    engine = create_engine(args.db_url)
-    SQLModel.metadata.create_all(engine)
-    with Session(engine) as session:
+    init_db()
+
+    with get_session() as session:
         records = load_csv_by_model_name(args.file_path, args.model_name, session)
     print(f"Loaded {len(records)} {args.model_name} records.")
 

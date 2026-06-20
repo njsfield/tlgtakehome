@@ -22,11 +22,13 @@ class InventoryItem(BaseSQLModel, table=True):
 
     @classmethod
     def from_csv_row(cls, row: dict) -> "InventoryItem":
-        return cls(
-            id=UUID(row["id"]) if row.get("id") else uuid4(),
-            description=row["description"],
-            remaining_count=int(row["remaining_count"]),
-            expires_at=datetime.strptime(row["expiration_date"], "%d/%m/%Y")
-            if "/" in row["expiration_date"]
-            else datetime.fromisoformat(row["expiration_date"]),
+        return cls.model_validate(
+            {
+                "id": UUID(row["id"]) if row.get("id") else uuid4(),
+                "description": row["description"],
+                "remaining_count": int(row["remaining_count"]),
+                "expires_at": datetime.strptime(row["expiration_date"], "%d/%m/%Y")
+                if "/" in row["expiration_date"]
+                else datetime.fromisoformat(row["expiration_date"]),
+            }
         )

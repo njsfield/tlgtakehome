@@ -1,13 +1,32 @@
 from datetime import datetime, timezone
 from enum import StrEnum
+from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlmodel import Session
+from sqlmodel import Session, select, col
 from db.db import get_session
 from models.booking import Booking
 from models.inventory_item import InventoryItem
 from models.member import Member
+from routes.responses import PaginatedResponse
+
+
+def encode_dt_cursor(dt: datetime) -> str:
+    return dt.isoformat()
+
+
+def decode_dt_cursor(cursor: str) -> datetime:
+    return datetime.fromisoformat(cursor)
+
+
+class BookResponse(BaseModel):
+    id: UUID
+
+
+class CancelResponse(BaseModel):
+    cancelled: bool
+
 
 router = APIRouter(tags=["booking"])
 
@@ -31,7 +50,7 @@ def get_max_bookings() -> int:
     return 2
 
 
-@router.post("/book", status_code=201)
+@router.post("/book", status_code=201, response_model=BookResponse)
 async def book(
     body: BookRequest,
     session: Session = Depends(get_session),
@@ -80,21 +99,45 @@ async def book(
 
     session.commit()
     session.refresh(booking)
-    return booking.id
+    return BookResponse(id=booking.id)
 
 
-@router.get("/bookings")
-async def get_bookings(member_id: UUID, session: Session = Depends(get_session)):
+@router.get("/bookings", response_model=PaginatedResponse[Booking])
+async def get_bookings(
+    member_id: UUID,
+    cursor: Optional[str] = None,
+    limit: int = 10,
+    session: Session = Depends(get_session),
+):
     member = session.get(Member, member_id)
     if member is None:
         raise HTTPException(
             status_code=404, detail={"code": BookingErrorCode.MEMBER_NOT_FOUND}
         )
 
-    from sqlmodel import select
-
-    bookings = session.exec(select(Booking).where(Booking.member_id == member_id)).all()
-    return bookings
+    stmt = (
+        select(Booking)
+        .where(Booking.member_id == member_id)
+        .order_by(col(Booking.booked_at).desc())
+        .limit(limit + 1)
+    )
+    if cursor:
+        cursor_dt = decode_dt_cursor(cursor)
+        stmt = (
+            select(Booking)
+            .where(
+                Booking.member_id == member_id,
+                Booking.booked_at < cursor_dt,
+            )
+            .order_by(col(Booking.booked_at).desc())
+            .limit(limit + 1)
+        )
+    bookings = session.exec(stmt).all()
+    next_cursor = None
+    if len(bookings) > limit:
+        bookings = bookings[:limit]
+        next_cursor = encode_dt_cursor(bookings[-1].booked_at)
+    return PaginatedResponse(items=bookings, next_cursor=next_cursor)
 
 
 class CancelRequest(BaseModel):
@@ -102,7 +145,7 @@ class CancelRequest(BaseModel):
     member_id: UUID
 
 
-@router.post("/cancel", status_code=200)
+@router.post("/cancel", status_code=200, response_model=CancelResponse)
 async def cancel(body: CancelRequest, session: Session = Depends(get_session)):
     booking = session.get(Booking, body.booking_id)
     if booking is None or booking.member_id != body.member_id:
@@ -124,4 +167,4 @@ async def cancel(body: CancelRequest, session: Session = Depends(get_session)):
         session.add(member)
 
     session.commit()
-    return {"cancelled": True}
+    return CancelResponse(cancelled=True)

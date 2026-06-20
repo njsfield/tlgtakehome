@@ -21,4 +21,7 @@ load-csv = "db.seed:seed_from_cli"
 package = true
 
 [tool.setuptools.packages.find]
-include = ["db*", "models*"]
+include = ["db*", "models*", "routes*"]
+
+[tool.setuptools]
+py-modules = ["settings", "main"]

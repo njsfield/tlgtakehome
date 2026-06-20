@@ -24,7 +24,7 @@ def make_member(
 def test_get_members_empty(client: TestClient):
     res = client.get("/members")
     assert res.status_code == 200
-    assert res.json() == []
+    assert res.json()["items"] == []
 
 
 def test_get_members_returns_all(client: TestClient, session: Session):
@@ -34,4 +34,4 @@ def test_get_members_returns_all(client: TestClient, session: Session):
     res = client.get("/members")
 
     assert res.status_code == 200
-    assert len(res.json()) == 2
+    assert len(res.json()["items"]) == 2

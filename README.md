@@ -1,5 +1,14 @@
 # Ten Takehome
 
+## Requirements
+
+- [Python](https://www.python.org/downloads/) >= 3.13
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) >= 0.11
+- [Node.js](https://nodejs.org/) >= 24
+- [npm](https://www.npmjs.com/) >= 10 (bundled with Node.js)
+
+---
+
 ## API
 
 ### Setup
@@ -30,8 +39,43 @@ uvx datasette database.db
 uv run main.py
 ```
 
-### Viewing OpenAPI docs
+### OpenAPI docs
 
 Open `http://localhost:8000/docs` in your browser.
 
+### Running tests
+
+```bash
+uv run pytest
+```
+
+---
+
 ## Client
+
+### Setup
+
+```bash
+cd client
+npm install
+```
+
+### Running the dev server
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser.
+
+### Running tests
+
+```bash
+npm test
+```
+
+### Building for production
+
+```bash
+npm run build
+```

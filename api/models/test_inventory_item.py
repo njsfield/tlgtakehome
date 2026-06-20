@@ -8,7 +8,8 @@ ITEM_ID = "22222222-2222-2222-2222-222222222222"
 
 def make_row(**overrides) -> dict:
     return {
-        "description": "A nice item",
+        "title": "A nice item",
+        "description": "A nice item description",
         "remaining_count": "3",
         "expiration_date": "19/11/2030",
         **overrides,
@@ -18,26 +19,35 @@ def make_row(**overrides) -> dict:
 VALID_ROWS = [
     make_row(
         id="",
-        description="Bali trip",
+        title="Bali",
+        description="Bali trip description",
         remaining_count="5",
         expiration_date="19/11/2030",
     ),
     make_row(
         id=ITEM_ID,
-        description="Madeira trip",
+        title="Madeira",
+        description="Madeira trip description",
         remaining_count="4",
         expiration_date="20/11/2030",
     ),
     make_row(
-        description="Paris trip", remaining_count="3", expiration_date="21/11/2030"
+        title="Paris trip",
+        description="Paris trip description",
+        remaining_count="3",
+        expiration_date="21/11/2030",
     ),
     make_row(
-        description="F1 stage",
+        title="F1 stage",
+        description="F1 stage description",
         remaining_count="2",
         expiration_date="2031-01-01T00:00:00",
     ),
     make_row(
-        description="Safari", remaining_count="1", expiration_date="2031-06-15T00:00:00"
+        title="Safari",
+        description="Safari description",
+        remaining_count="1",
+        expiration_date="2031-06-15T00:00:00",
     ),
 ]
 
@@ -48,6 +58,8 @@ def test_valid_rows():
     assert all(isinstance(i.id, UUID) for i in items)
     # explicit id is preserved
     assert items[1].id == UUID(ITEM_ID)
+    # title is mapped correctly
+    assert items[0].title == "Bali"
     # slash format parsed correctly
     assert items[0].expires_at.year == 2030
     assert items[0].expires_at.month == 11

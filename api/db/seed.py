@@ -4,7 +4,7 @@ from models.base import BaseSQLModel
 from models.member import Member
 from models.booking import Booking
 from models.inventory_item import InventoryItem
-from db.db import get_session, init_db
+from db.db import init_db, engine
 from sqlmodel import Session
 
 
@@ -50,7 +50,7 @@ def seed_from_cli():
 
     init_db()
 
-    with get_session() as session:
+    with Session(engine) as session:
         records = load_csv_by_model_name(args.file_path, args.model_name, session)
     print(f"Loaded {len(records)} {args.model_name} records.")
 

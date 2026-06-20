@@ -28,6 +28,7 @@ def make_item(
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     expires_at = now - timedelta(days=1) if expired else now + timedelta(days=365)
     item = InventoryItem(
+        title="Bali",
         description="Bali trip",
         remaining_count=remaining_count,
         expires_at=expires_at,
@@ -42,7 +43,7 @@ def make_booking(session: Session, member: Member, item: InventoryItem) -> Booki
     booking = Booking(
         member_id=member.id,
         inventory_item_id=item.id,
-        booked_at=datetime.now(timezone.utc),
+        booked_at=datetime.now(timezone.utc).replace(tzinfo=None),
     )
     session.add(booking)
     session.commit()
@@ -138,7 +139,7 @@ def test_get_bookings_success(client: TestClient, session: Session):
     res = client.get("/bookings", params={"member_id": str(member.id)})
 
     assert res.status_code == 200
-    data = res.json()
+    data = res.json()["items"]
     assert len(data) == 1
     assert data[0]["member_id"] == str(member.id)
 
@@ -153,7 +154,7 @@ def test_get_bookings_empty(client: TestClient, session: Session):
     member = make_member(session)
     res = client.get("/bookings", params={"member_id": str(member.id)})
     assert res.status_code == 200
-    assert res.json() == []
+    assert res.json()["items"] == []
 
 
 # ---------------------------------------------------------------------------

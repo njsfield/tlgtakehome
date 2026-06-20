@@ -10,4 +10,5 @@ def init_db() -> None:
 
 
 def get_session():
-    return Session(engine)
+    with Session(engine) as session:
+        yield session

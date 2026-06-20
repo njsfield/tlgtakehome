@@ -16,7 +16,7 @@ export default function CreateBooking() {
   useEffect(() => {
     Promise.all([
       fetch(`${API}/members`).then((r) => r.json()),
-      fetch(`${API}/inventory/`).then((r) => r.json()),
+      fetch(`${API}/inventory`).then((r) => r.json()),
     ])
       .then(([membersPage, inventoryItems]) => {
         setMembers(membersPage.items)

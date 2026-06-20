@@ -9,7 +9,7 @@ export default function InventoryList() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch(`${API}/inventory/`)
+    fetch(`${API}/inventory`)
       .then((res) => {
         if (!res.ok) throw new Error('Server error')
         return res.json() as Promise<InventoryItem[]>

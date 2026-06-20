@@ -30,7 +30,7 @@ function mockFetch(bookResponse?: { body: unknown; status: number }) {
         new Response(JSON.stringify({ items: mockMembers, next_cursor: null }), { status: 200 })
       )
     }
-    if (url.includes('/inventory/')) {
+    if (url.includes('/inventory')) {
       return Promise.resolve(new Response(JSON.stringify(mockItems), { status: 200 }))
     }
     if (url.includes('/book')) {

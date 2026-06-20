@@ -1,5 +1,7 @@
 # Ten Takehome
 
+See [NOTES.md](NOTES.md) for considerations for this exercise.
+
 ## Requirements
 
 - [Python](https://www.python.org/downloads/) >= 3.13
@@ -8,6 +10,8 @@
 - [npm](https://www.npmjs.com/) >= 10 (bundled with Node.js)
 
 ---
+
+The following setup enables running the API server on http://localhost:8000, and the frontend dev server on http://localhost:5173
 
 ## API
 
@@ -38,6 +42,8 @@ uvx datasette database.db
 ```bash
 uv run main.py
 ```
+
+Server is running on `http://localhost:8000/`
 
 ### OpenAPI docs
 

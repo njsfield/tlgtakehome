@@ -65,7 +65,7 @@ describe('CreateBooking', () => {
     await waitFor(() => expect(screen.getByText('Alice Smith')).toBeInTheDocument())
 
     await user.selectOptions(screen.getByLabelText(/member/i), 'member-1')
-    await user.selectOptions(screen.getByLabelText(/item/i), 'item-1')
+    await user.selectOptions(screen.getByLabelText(/^item/i), 'item-1')
     await user.click(screen.getByRole('button', { name: /book/i }))
 
     await waitFor(() =>
@@ -83,7 +83,7 @@ describe('CreateBooking', () => {
     await waitFor(() => expect(screen.getByText('Alice Smith')).toBeInTheDocument())
 
     await user.selectOptions(screen.getByLabelText(/member/i), 'member-1')
-    await user.selectOptions(screen.getByLabelText(/item/i), 'item-1')
+    await user.selectOptions(screen.getByLabelText(/^item/i), 'item-1')
     await user.click(screen.getByRole('button', { name: /book/i }))
 
     await waitFor(() =>

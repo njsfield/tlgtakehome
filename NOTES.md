@@ -15,9 +15,13 @@
 ## API Design
 
 - HTTP errors use a structured `{"code": "..."}` detail body with a `BookingErrorCode` enum, giving the frontend a stable contract to map errors to user-facing copy without parsing strings.
-- Cursor-based pagination is used over offset pagination to avoid skipped/duplicated rows on inserts between pages. Cursors are plain UUIDs (inventory, members) or ISO datetimes (bookings).
+- Cursor-based pagination is used over offset pagination to avoid skipped/duplicated rows on inserts between pages. Inventory cursors are plain UUIDs; booking cursors are ISO datetimes; member cursors encode `(last_name, id)` as a base64 JSON compound key.
+- The member cursor encodes both the sort key (`last_name`) and a tiebreaker (`id`) so the `WHERE` clause correctly resumes: `last_name > cursor_ln OR (last_name = cursor_ln AND id > cursor_id)`. An earlier version encoded only `id` with `ORDER BY last_name`, causing UUID and alphabetical orderings to diverge and producing skipped or duplicated rows across pages.
 - `PaginatedResponse[T]` is a generic Pydantic model in `responses.py`, making it trivial to add pagination to any new endpoint with a single type parameter.
-- `get_max_bookings()` is isolated as an injectable dependency — swapping it for a DB or config lookup requires no changes to the route logic.
+- `get_max_bookings()` is an injectable dependency backed by `settings.max_bookings` (default `2`, overridable via `MAX_BOOKINGS` env var) — swapping it for a DB or per-company config lookup requires no changes to the route logic.
+- `/cancel` performs a soft delete: sets `cancelled_at` on the booking rather than removing the row. `/bookings` and the cancel idempotency check both filter `cancelled_at IS NULL`. This preserves an audit trail; a hard delete was not chosen because it makes it impossible to distinguish "never booked" from "booked and cancelled".
+- `/book` uses `SELECT ... FOR UPDATE` (`with_for_update()`) on both the member and inventory item rows before checking counts and decrementing. On Postgres this prevents two concurrent requests from both passing the `remaining_count > 0` check and double-booking the last slot. On SQLite (dev/test) the clause is accepted but serialisation is not guaranteed; `StaticPool` in tests serialises access anyway so races won't surface in the test suite.
+- `booking_count` is denormalised onto `Member` for O(1) booking-count checks. The tradeoff is a consistency risk if a transaction fails mid-flight or if seeded data carries a wrong count. In production this would be enforced with a DB constraint or derived via a `COUNT` subquery.
 - A global `ValueError` / `UnicodeDecodeError` handler in `main.py` catches malformed cursors at the app boundary and returns a clean 400 rather than a 500.
 
 ## Client Architecture

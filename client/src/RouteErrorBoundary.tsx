@@ -20,7 +20,7 @@ export default class RouteErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       return (
         <p role="alert">
-          Something went wrong: {this.state.error.message}
+          Something went wrong. Please try refreshing the page.
         </p>
       )
     }

@@ -4,12 +4,14 @@ from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlmodel import Session, select, col
+from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlmodel import select, col
 from db.db import get_session
 from models.booking import Booking
 from models.inventory_item import InventoryItem
 from models.member import Member
 from routes.responses import PaginatedResponse
+from settings import settings
 
 
 def encode_dt_cursor(dt: datetime) -> str:
@@ -46,17 +48,19 @@ class BookRequest(BaseModel):
 
 
 def get_max_bookings() -> int:
-    # Modifiable to fetch the max bookings from a config, env variable, or database if needed.
-    return 2
+    return settings.max_bookings
 
 
 @router.post("/book", status_code=201, response_model=BookResponse)
 async def book(
     body: BookRequest,
-    session: Session = Depends(get_session),
+    session: AsyncSession = Depends(get_session),
     max_bookings: int = Depends(get_max_bookings),
 ):
-    member = session.get(Member, body.member_id)
+    result = await session.exec(
+        select(Member).where(Member.id == body.member_id).with_for_update()
+    )
+    member = result.first()
     if member is None:
         raise HTTPException(
             status_code=404, detail={"code": BookingErrorCode.MEMBER_NOT_FOUND}
@@ -68,7 +72,12 @@ async def book(
             detail={"code": BookingErrorCode.MEMBER_BOOKING_LIMIT_REACHED},
         )
 
-    item = session.get(InventoryItem, body.inventory_item_id)
+    result = await session.exec(
+        select(InventoryItem)
+        .where(InventoryItem.id == body.inventory_item_id)
+        .with_for_update()
+    )
+    item = result.first()
     if item is None:
         raise HTTPException(
             status_code=404, detail={"code": BookingErrorCode.INVENTORY_ITEM_NOT_FOUND}
@@ -97,8 +106,8 @@ async def book(
     session.add(member)
     session.add(item)
 
-    session.commit()
-    session.refresh(booking)
+    await session.commit()
+    await session.refresh(booking)
     return BookResponse(id=booking.id)
 
 
@@ -106,18 +115,19 @@ async def book(
 async def get_bookings(
     member_id: UUID,
     cursor: Optional[str] = None,
-    limit: int = 10,
-    session: Session = Depends(get_session),
+    limit: int = 50,
+    session: AsyncSession = Depends(get_session),
 ):
-    member = session.get(Member, member_id)
+    member = await session.get(Member, member_id)
     if member is None:
         raise HTTPException(
             status_code=404, detail={"code": BookingErrorCode.MEMBER_NOT_FOUND}
         )
 
+    base_where = [Booking.member_id == member_id, Booking.cancelled_at == None]  # noqa: E711
     stmt = (
         select(Booking)
-        .where(Booking.member_id == member_id)
+        .where(*base_where)
         .order_by(col(Booking.booked_at).desc())
         .limit(limit + 1)
     )
@@ -125,14 +135,12 @@ async def get_bookings(
         cursor_dt = decode_dt_cursor(cursor)
         stmt = (
             select(Booking)
-            .where(
-                Booking.member_id == member_id,
-                Booking.booked_at < cursor_dt,
-            )
+            .where(*base_where, Booking.booked_at < cursor_dt)
             .order_by(col(Booking.booked_at).desc())
             .limit(limit + 1)
         )
-    bookings = session.exec(stmt).all()
+    result = await session.exec(stmt)
+    bookings = list(result.all())
     next_cursor = None
     if len(bookings) > limit:
         bookings = bookings[:limit]
@@ -146,17 +154,25 @@ class CancelRequest(BaseModel):
 
 
 @router.post("/cancel", status_code=200, response_model=CancelResponse)
-async def cancel(body: CancelRequest, session: Session = Depends(get_session)):
-    booking = session.get(Booking, body.booking_id)
-    if booking is None or booking.member_id != body.member_id:
+async def cancel(body: CancelRequest, session: AsyncSession = Depends(get_session)):
+    result = await session.exec(
+        select(Booking).where(
+            Booking.id == body.booking_id,
+            Booking.member_id == body.member_id,
+            Booking.cancelled_at == None,  # noqa: E711
+        )
+    )
+    booking = result.first()
+    if booking is None:
         raise HTTPException(
             status_code=404, detail={"code": BookingErrorCode.BOOKING_NOT_FOUND}
         )
 
-    item = session.get(InventoryItem, booking.inventory_item_id)
-    member = session.get(Member, booking.member_id)
+    booking.cancelled_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    session.add(booking)
 
-    session.delete(booking)
+    item = await session.get(InventoryItem, booking.inventory_item_id)
+    member = await session.get(Member, booking.member_id)
 
     if item is not None:
         item.remaining_count += 1
@@ -166,5 +182,5 @@ async def cancel(body: CancelRequest, session: Session = Depends(get_session)):
         member.booking_count -= 1
         session.add(member)
 
-    session.commit()
+    await session.commit()
     return CancelResponse(cancelled=True)

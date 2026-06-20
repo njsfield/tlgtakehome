@@ -1,13 +1,13 @@
 from datetime import datetime
 
-from fastapi.testclient import TestClient
-from sqlmodel import Session
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.member import Member
 
 
-def make_member(
-    session: Session, first_name: str = "Alice", last_name: str = "Smith"
+async def make_member(
+    session: AsyncSession, first_name: str = "Alice", last_name: str = "Smith"
 ) -> Member:
     member = Member(
         first_name=first_name,
@@ -16,22 +16,22 @@ def make_member(
         booking_count=0,
     )
     session.add(member)
-    session.commit()
-    session.refresh(member)
+    await session.commit()
+    await session.refresh(member)
     return member
 
 
-def test_get_members_empty(client: TestClient):
-    res = client.get("/members")
+async def test_get_members_empty(client: AsyncClient):
+    res = await client.get("/members")
     assert res.status_code == 200
     assert res.json()["items"] == []
 
 
-def test_get_members_returns_all(client: TestClient, session: Session):
-    make_member(session, first_name="Alice", last_name="Smith")
-    make_member(session, first_name="Bob", last_name="Jones")
+async def test_get_members_returns_all(client: AsyncClient, session: AsyncSession):
+    await make_member(session, first_name="Alice", last_name="Smith")
+    await make_member(session, first_name="Bob", last_name="Jones")
 
-    res = client.get("/members")
+    res = await client.get("/members")
 
     assert res.status_code == 200
     assert len(res.json()["items"]) == 2

@@ -1,13 +1,13 @@
 from datetime import datetime, timezone, timedelta
 
-from fastapi.testclient import TestClient
-from sqlmodel import Session
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.inventory_item import InventoryItem
 
 
-def make_item(
-    session: Session,
+async def make_item(
+    session: AsyncSession,
     remaining_count: int = 5,
     description: str = "Bali trip",
     expired: bool = False,
@@ -21,32 +21,36 @@ def make_item(
         expires_at=expires_at,
     )
     session.add(item)
-    session.commit()
-    session.refresh(item)
+    await session.commit()
+    await session.refresh(item)
     return item
 
 
-def test_get_inventory_empty(client: TestClient):
-    res = client.get("/inventory")
+async def test_get_inventory_empty(client: AsyncClient):
+    res = await client.get("/inventory")
     assert res.status_code == 200
     assert res.json()["items"] == []
 
 
-def test_get_inventory_returns_available(client: TestClient, session: Session):
-    make_item(session, remaining_count=3, description="Bali trip")
-    make_item(session, remaining_count=1, description="Madeira trip")
+async def test_get_inventory_returns_available(
+    client: AsyncClient, session: AsyncSession
+):
+    await make_item(session, remaining_count=3, description="Bali trip")
+    await make_item(session, remaining_count=1, description="Madeira trip")
 
-    res = client.get("/inventory")
+    res = await client.get("/inventory")
 
     assert res.status_code == 200
     assert len(res.json()["items"]) == 2
 
 
-def test_get_inventory_excludes_out_of_stock(client: TestClient, session: Session):
-    make_item(session, remaining_count=2, description="Bali trip")
-    make_item(session, remaining_count=0, description="Sold out trip")
+async def test_get_inventory_excludes_out_of_stock(
+    client: AsyncClient, session: AsyncSession
+):
+    await make_item(session, remaining_count=2, description="Bali trip")
+    await make_item(session, remaining_count=0, description="Sold out trip")
 
-    res = client.get("/inventory")
+    res = await client.get("/inventory")
 
     assert res.status_code == 200
     data = res.json()["items"]
@@ -54,11 +58,15 @@ def test_get_inventory_excludes_out_of_stock(client: TestClient, session: Sessio
     assert data[0]["description"] == "Bali trip"
 
 
-def test_get_inventory_excludes_expired(client: TestClient, session: Session):
-    make_item(session, remaining_count=3, description="Active trip")
-    make_item(session, remaining_count=2, description="Expired trip", expired=True)
+async def test_get_inventory_excludes_expired(
+    client: AsyncClient, session: AsyncSession
+):
+    await make_item(session, remaining_count=3, description="Active trip")
+    await make_item(
+        session, remaining_count=2, description="Expired trip", expired=True
+    )
 
-    res = client.get("/inventory")
+    res = await client.get("/inventory")
 
     assert res.status_code == 200
     data = res.json()["items"]

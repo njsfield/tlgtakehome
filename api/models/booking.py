@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 from sqlmodel import Field
 from uuid import UUID, uuid4
 from models.base import BaseSQLModel
@@ -21,6 +22,10 @@ class Booking(BaseSQLModel, table=True):
     booked_at: datetime = Field(
         ...,
         description="The date and time when the booking was made",
+    )
+    cancelled_at: Optional[datetime] = Field(
+        default=None,
+        description="The date and time when the booking was cancelled, if applicable",
     )
 
     @classmethod

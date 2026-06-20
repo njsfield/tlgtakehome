@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMembers } from '../api/useMembers'
 import { useInventory } from '../api/useInventory'
 import { useBook } from '../api/useBook'
@@ -6,6 +6,8 @@ import type { ApiError } from '../types'
 import { formatApiError } from '../types'
 
 export default function CreateBooking() {
+  useEffect(() => { document.title = 'Book an Item — Ten' }, [])
+
   const [memberId, setMemberId] = useState('')
   const [itemId, setItemId] = useState('')
 
@@ -21,11 +23,11 @@ export default function CreateBooking() {
     mutation.mutate({ member_id: memberId, inventory_item_id: itemId })
   }
 
-  if (loading) return <p>Loading...</p>
+  if (loading) return <p role="status" aria-live="polite">Loading...</p>
 
   return (
     <>
-      <h1>Book an Item</h1>
+      <h1 id="booking-heading">Book an Item</h1>
       {mutation.isSuccess && (
         <p role="status" aria-live="polite">
           Booking confirmed! Reference: {mutation.data.id}
@@ -39,9 +41,17 @@ export default function CreateBooking() {
       >
         {mutation.isError ? formatApiError((mutation.error as unknown as ApiError).detail.code) : ''}
       </p>
-      <form onSubmit={handleSubmit} aria-describedby={mutation.isError ? 'booking-error' : undefined}>
+      <form
+        onSubmit={handleSubmit}
+        aria-labelledby="booking-heading"
+        aria-describedby={mutation.isError ? 'booking-error' : undefined}
+      >
         <div>
-          <label htmlFor="member">Member</label>
+          <label htmlFor="member">
+            Member{' '}
+            <span aria-hidden="true">*</span>
+            <span className="sr-only">(required)</span>
+          </label>
           <select
             id="member"
             value={memberId}
@@ -57,7 +67,11 @@ export default function CreateBooking() {
           </select>
         </div>
         <div>
-          <label htmlFor="item">Item</label>
+          <label htmlFor="item">
+            Item{' '}
+            <span aria-hidden="true">*</span>
+            <span className="sr-only">(required)</span>
+          </label>
           <select
             id="item"
             value={itemId}

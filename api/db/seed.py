@@ -4,8 +4,8 @@ from models.base import BaseSQLModel
 from models.member import Member
 from models.booking import Booking
 from models.inventory_item import InventoryItem
-from db.db import init_db, engine
-from sqlmodel import Session
+from db.db import sync_engine
+from sqlmodel import Session, SQLModel
 
 
 def load_from_csv(
@@ -48,9 +48,9 @@ def seed_from_cli():
     )
     args = parser.parse_args()
 
-    init_db()
+    SQLModel.metadata.create_all(sync_engine)
 
-    with Session(engine) as session:
+    with Session(sync_engine) as session:
         records = load_csv_by_model_name(args.file_path, args.model_name, session)
     print(f"Loaded {len(records)} {args.model_name} records.")
 

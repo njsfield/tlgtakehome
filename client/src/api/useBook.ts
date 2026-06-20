@@ -1,9 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import type { BookResponse, ApiError } from '../types'
+import { API } from '../consts'
 
-const API = 'http://localhost:8000'
-
-async function postBook(body: { member_id: string; inventory_item_id: string }): Promise<BookResponse> {
+async function postBook(body: {
+  member_id: string
+  inventory_item_id: string
+}): Promise<BookResponse> {
   const res = await fetch(`${API}/book`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

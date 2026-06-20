@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { MembersPage } from '../types'
 import { queryKeys } from './keys'
-
-const API = 'http://localhost:8000'
+import { API } from '../consts'
 
 async function fetchMembers(): Promise<MembersPage> {
   const res = await fetch(`${API}/members`)

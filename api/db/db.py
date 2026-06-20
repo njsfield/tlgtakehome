@@ -1,13 +1,8 @@
-from pydantic_settings import BaseSettings
+from settings import settings
 from sqlmodel import SQLModel, Session, create_engine
 
 
-class Settings(BaseSettings):
-    DATABASE_URL: str = "sqlite:///database.db"
-
-
-settings = Settings()
-engine = create_engine(settings.DATABASE_URL, echo=False)
+engine = create_engine(settings.database_url, echo=False)
 
 
 def init_db() -> None:

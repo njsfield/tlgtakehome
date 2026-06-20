@@ -10,9 +10,13 @@ class Booking(BaseSQLModel, table=True):
         description="The unique identifier of the booking",
         primary_key=True,
     )
-    member_id: UUID = Field(..., description="The unique identifier of the member")
+    member_id: UUID = Field(
+        ..., description="The unique identifier of the member", foreign_key="member.id"
+    )
     inventory_item_id: UUID = Field(
-        ..., description="The unique identifier of the inventory item"
+        ...,
+        description="The unique identifier of the inventory item",
+        foreign_key="inventoryitem.id",
     )
     booked_at: datetime = Field(
         ...,

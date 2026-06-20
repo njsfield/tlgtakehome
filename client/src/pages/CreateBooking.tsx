@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Member, InventoryPage, ApiError } from '../types'
+import type { Member, InventoryPage, BookResponse, ApiError } from '../types'
 
 const API = 'http://localhost:8000'
 
@@ -39,8 +39,8 @@ export default function CreateBooking() {
         body: JSON.stringify({ member_id: memberId, inventory_item_id: itemId }),
       })
       if (res.ok) {
-        const bookingId = (await res.json()) as string
-        setConfirmation(`Booking confirmed! Reference: ${bookingId}`)
+        const data = (await res.json()) as BookResponse
+        setConfirmation(`Booking confirmed! Reference: ${data.id}`)
       } else {
         const data = (await res.json()) as ApiError
         setError(data.detail.code)

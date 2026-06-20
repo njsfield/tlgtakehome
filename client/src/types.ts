@@ -24,7 +24,9 @@ export interface MembersPage {
   next_cursor: string | null
 }
 
-export type BookingId = string
+export interface BookResponse {
+  id: string
+}
 
 export interface ApiErrorDetail {
   code: string

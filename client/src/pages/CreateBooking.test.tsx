@@ -34,7 +34,7 @@ function mockFetch(bookResponse?: { body: unknown; status: number }) {
       return Promise.resolve(new Response(JSON.stringify({ items: mockItems, next_cursor: null }), { status: 200 }))
     }
     if (url.includes('/book')) {
-      const { body, status } = bookResponse ?? { body: 'booking-ref-999', status: 201 }
+      const { body, status } = bookResponse ?? { body: { id: 'booking-ref-999' }, status: 201 }
       return Promise.resolve(new Response(JSON.stringify(body), { status }))
     }
     return Promise.reject(new Error(`Unmocked request: ${url}`))

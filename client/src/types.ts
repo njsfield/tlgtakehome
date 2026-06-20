@@ -14,6 +14,11 @@ export interface Member {
   booking_count: number
 }
 
+export interface InventoryPage {
+  items: InventoryItem[]
+  next_cursor: string | null
+}
+
 export interface MembersPage {
   items: Member[]
   next_cursor: string | null

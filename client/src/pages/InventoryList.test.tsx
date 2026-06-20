@@ -36,7 +36,7 @@ describe('InventoryList', () => {
 
   it('shows a loading state initially', () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify([]), { status: 200 })
+      new Response(JSON.stringify({ items: [], next_cursor: null }), { status: 200 })
     )
     renderComponent()
     expect(screen.getByText(/loading/i)).toBeInTheDocument()
@@ -44,7 +44,7 @@ describe('InventoryList', () => {
 
   it('renders inventory items in a table', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify(mockItems), { status: 200 })
+      new Response(JSON.stringify({ items: mockItems, next_cursor: null }), { status: 200 })
     )
     renderComponent()
     await waitFor(() => expect(screen.getByText('Yoga Mat')).toBeInTheDocument())

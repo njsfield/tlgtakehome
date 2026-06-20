@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Member, InventoryItem, ApiError } from '../types'
+import type { Member, InventoryPage, ApiError } from '../types'
 
 const API = 'http://localhost:8000'
 
@@ -16,11 +16,11 @@ export default function CreateBooking() {
   useEffect(() => {
     Promise.all([
       fetch(`${API}/members`).then((r) => r.json()),
-      fetch(`${API}/inventory`).then((r) => r.json()),
+      fetch(`${API}/inventory`).then((r) => r.json() as Promise<InventoryPage>),
     ])
-      .then(([membersPage, inventoryItems]) => {
+      .then(([membersPage, inventoryPage]) => {
         setMembers(membersPage.items)
-        setItems(inventoryItems)
+        setItems(inventoryPage.items)
       })
       .catch(() => setError('Failed to load form data'))
       .finally(() => setLoading(false))

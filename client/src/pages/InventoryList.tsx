@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { InventoryItem } from '../types'
+import type { InventoryPage } from '../types'
 
 const API = 'http://localhost:8000'
 
@@ -12,9 +12,9 @@ export default function InventoryList() {
     fetch(`${API}/inventory`)
       .then((res) => {
         if (!res.ok) throw new Error('Server error')
-        return res.json() as Promise<InventoryItem[]>
+        return res.json() as Promise<InventoryPage>
       })
-      .then(setItems)
+      .then((data) => setItems(data.items))
       .catch(() => setError('Failed to load inventory'))
       .finally(() => setLoading(false))
   }, [])

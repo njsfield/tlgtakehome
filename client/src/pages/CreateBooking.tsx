@@ -1,78 +1,73 @@
-import { useEffect, useState } from "react";
-import type { Member, InventoryItem, BookResponse, ApiError } from "../types";
-import { formatApiError } from "../types";
+import { useState } from 'react'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import type { MembersPage, InventoryPage, BookResponse, ApiError } from '../types'
+import { formatApiError } from '../types'
 
-const API = "http://localhost:8000";
+const API = 'http://localhost:8000'
+
+async function fetchMembers(): Promise<MembersPage> {
+  const res = await fetch(`${API}/members`)
+  if (!res.ok) throw new Error('Server error')
+  return res.json()
+}
+
+async function fetchInventory(): Promise<InventoryPage> {
+  const res = await fetch(`${API}/inventory`)
+  if (!res.ok) throw new Error('Server error')
+  return res.json()
+}
+
+async function postBook(body: { member_id: string; inventory_item_id: string }): Promise<BookResponse> {
+  const res = await fetch(`${API}/book`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err: ApiError = await res.json()
+    throw err
+  }
+  return res.json()
+}
 
 export default function CreateBooking() {
-  const [members, setMembers] = useState<Member[]>([]);
-  const [items, setItems] = useState<InventoryItem[]>([]);
-  const [memberId, setMemberId] = useState("");
-  const [itemId, setItemId] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [memberId, setMemberId] = useState('')
+  const [itemId, setItemId] = useState('')
 
-  useEffect(() => {
-    Promise.all([
-      fetch(`${API}/members`).then((r) => r.json()),
-      fetch(`${API}/inventory`).then(
-        (r) => r.json() as Promise<{ items: InventoryItem[] }>,
-      ),
-    ])
-      .then(([membersPage, inventoryPage]) => {
-        setMembers(membersPage.items);
-        setItems(inventoryPage.items);
-      })
-      .catch(() => setError("Failed to load form data"))
-      .finally(() => setLoading(false));
-  }, []);
+  const membersQuery = useQuery({ queryKey: ['members'], queryFn: fetchMembers })
+  const inventoryQuery = useQuery({ queryKey: ['inventory'], queryFn: fetchInventory })
+
+  const mutation = useMutation({
+    mutationFn: postBook,
+  })
+
+  const loading = membersQuery.isLoading || inventoryQuery.isLoading
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    setConfirmation(null);
-    setError(null);
-
-    try {
-      const res = await fetch(`${API}/book`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          member_id: memberId,
-          inventory_item_id: itemId,
-        }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as BookResponse;
-        setConfirmation(`Booking confirmed! Reference: ${data.id}`);
-      } else {
-        const data = (await res.json()) as ApiError;
-        setError(formatApiError(data.detail.code));
-      }
-    } catch {
-      setError("Network error — please try again");
-    } finally {
-      setSubmitting(false);
-    }
+    e.preventDefault()
+    mutation.reset()
+    mutation.mutate({ member_id: memberId, inventory_item_id: itemId })
   }
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) return <p>Loading...</p>
 
   return (
     <>
       <h1>Book an Item</h1>
-      {confirmation && <p role="status" aria-live="polite">{confirmation}</p>}
+      {mutation.isSuccess && (
+        <p role="status" aria-live="polite">
+          Booking confirmed! Reference: {mutation.data.id}
+        </p>
+      )}
       <p
         id="booking-error"
         role="alert"
         aria-live="assertive"
         aria-atomic="true"
       >
-        {error ?? ''}
+        {mutation.isError ? formatApiError((mutation.error as ApiError).detail.code) : ''}
       </p>
-      <form onSubmit={handleSubmit} aria-describedby={error ? 'booking-error' : undefined}>
+      <form onSubmit={handleSubmit} aria-describedby={mutation.isError ? 'booking-error' : undefined}>
         <div>
           <label htmlFor="member">Member</label>
           <select
@@ -82,7 +77,7 @@ export default function CreateBooking() {
             required
           >
             <option value="">Select a member</option>
-            {members.map((m) => (
+            {membersQuery.data?.items.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.first_name} {m.last_name}
               </option>
@@ -98,17 +93,17 @@ export default function CreateBooking() {
             required
           >
             <option value="">Select an item</option>
-            {items.map((i) => (
+            {inventoryQuery.data?.items.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.title} ({i.remaining_count} left)
               </option>
             ))}
           </select>
         </div>
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Booking..." : "Book"}
+        <button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending ? 'Booking...' : 'Book'}
         </button>
       </form>
     </>
-  );
+  )
 }

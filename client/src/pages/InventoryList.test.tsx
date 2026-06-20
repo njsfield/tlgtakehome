@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import InventoryList from './InventoryList'
 import type { InventoryItem } from '../types'
@@ -22,10 +23,13 @@ const mockItems: InventoryItem[] = [
 ]
 
 function renderComponent() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <MemoryRouter>
-      <InventoryList />
-    </MemoryRouter>
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <InventoryList />
+      </MemoryRouter>
+    </QueryClientProvider>
   )
 }
 

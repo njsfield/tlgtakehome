@@ -83,7 +83,7 @@ describe('CreateBooking', () => {
     await user.click(screen.getByRole('button', { name: /book/i }))
 
     await waitFor(() =>
-      expect(screen.getByText(/MEMBER_BOOKING_LIMIT_REACHED/i)).toBeInTheDocument()
+      expect(screen.getByText(/error: member has reached the maximum number of bookings/i)).toBeInTheDocument()
     )
   })
 })

@@ -1,19 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
-import type { InventoryPage } from '../types'
-
-const API = 'http://localhost:8000'
-
-async function fetchInventory(): Promise<InventoryPage> {
-  const res = await fetch(`${API}/inventory`)
-  if (!res.ok) throw new Error('Server error')
-  return res.json()
-}
+import { useInventory } from '../api/useInventory'
 
 export default function InventoryList() {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['inventory'],
-    queryFn: fetchInventory,
-  })
+  const { data, isLoading, isError } = useInventory()
 
   if (isLoading) return <p>Loading...</p>
   if (isError) return <p>Failed to load inventory</p>

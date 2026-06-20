@@ -1,49 +1,21 @@
 import { useState } from 'react'
-import { useQuery, useMutation } from '@tanstack/react-query'
-import type { MembersPage, InventoryPage, BookResponse, ApiError } from '../types'
+import { useMembers } from '../api/useMembers'
+import { useInventory } from '../api/useInventory'
+import { useBook } from '../api/useBook'
+import type { ApiError } from '../types'
 import { formatApiError } from '../types'
-
-const API = 'http://localhost:8000'
-
-async function fetchMembers(): Promise<MembersPage> {
-  const res = await fetch(`${API}/members`)
-  if (!res.ok) throw new Error('Server error')
-  return res.json()
-}
-
-async function fetchInventory(): Promise<InventoryPage> {
-  const res = await fetch(`${API}/inventory`)
-  if (!res.ok) throw new Error('Server error')
-  return res.json()
-}
-
-async function postBook(body: { member_id: string; inventory_item_id: string }): Promise<BookResponse> {
-  const res = await fetch(`${API}/book`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const err: ApiError = await res.json()
-    throw err
-  }
-  return res.json()
-}
 
 export default function CreateBooking() {
   const [memberId, setMemberId] = useState('')
   const [itemId, setItemId] = useState('')
 
-  const membersQuery = useQuery({ queryKey: ['members'], queryFn: fetchMembers })
-  const inventoryQuery = useQuery({ queryKey: ['inventory'], queryFn: fetchInventory })
-
-  const mutation = useMutation({
-    mutationFn: postBook,
-  })
+  const membersQuery = useMembers()
+  const inventoryQuery = useInventory()
+  const mutation = useBook()
 
   const loading = membersQuery.isLoading || inventoryQuery.isLoading
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     mutation.reset()
     mutation.mutate({ member_id: memberId, inventory_item_id: itemId })
@@ -65,7 +37,7 @@ export default function CreateBooking() {
         aria-live="assertive"
         aria-atomic="true"
       >
-        {mutation.isError ? formatApiError((mutation.error as ApiError).detail.code) : ''}
+        {mutation.isError ? formatApiError((mutation.error as unknown as ApiError).detail.code) : ''}
       </p>
       <form onSubmit={handleSubmit} aria-describedby={mutation.isError ? 'booking-error' : undefined}>
         <div>
